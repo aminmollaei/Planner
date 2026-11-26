@@ -21,6 +21,15 @@ Plan by day, week, month and year. Built with C++ and Qt 6.
   own language, so a Persian task gets its tick on the right even in an English layout.
 - **Private and offline.** Tasks are stored in a local JSON file; nothing leaves your computer.
 
+## Download (Windows)
+
+1. Download `Planner-<version>-windows-x64.zip` from the [Releases](../../releases) page.
+2. Unzip it somewhere permanent, for example `C:\Program Files\Planner` or `Documents\Planner`.
+3. Run `Planner.exe`. It adds itself to start at login from that folder.
+
+Nothing else needs to be installed. Windows SmartScreen may warn about an unknown publisher because the
+executable isn't code-signed yet: choose *More info > Run anyway*.
+
 ## Using it
 
 Right-click anywhere (not on a task) to open the menu:
@@ -54,6 +63,15 @@ You need **Qt 6** (6.5 or newer, Widgets module) and **CMake 3.16+**.
 
 Debug builds run as **Planner-dev**, with their own tasks and settings and no start-at-login,
 so they never touch your real planner.
+
+### Windows release package
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\package-windows.ps1 -QtDir C:\Qt6\6.8.3\mingw_64 -MinGW C:\Qt6\Tools\mingw1310_64
+```
+
+This builds a release, copies in every Qt and MinGW DLL the exe needs, and writes
+`dist\Planner-<version>-windows-x64.zip`, ready to attach to a GitHub release.
 
 ### Command line (Windows, Qt MinGW)
 
