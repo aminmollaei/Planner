@@ -95,7 +95,7 @@ Contributions of every size are welcome:
 
 - **Found a bug or have an idea?** Open an [issue](../../issues).
 - **Want to fix or build something?** Send a [pull request](../../pulls). For bigger changes, open an issue first so we can agree on the approach.
-- **Questions or show-and-tell?** Use [Discussions](../../discussions) (if enabled).
+- **Questions or show-and-tell?** Use [Discussions](../../discussions).
 - **Speak another language?** Add your country to the *Calendar region* list, translate the interface, or test right-to-left layouts.
 - **On Linux or macOS?** Testing and fixing the build there helps a lot.
 
