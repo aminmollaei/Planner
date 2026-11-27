@@ -3,6 +3,8 @@
 
 #include "PlannerWindow.h"
 
+#include "Autostart.h"
+#include "Exporter.h"
 #include "Theme.h"
 #include "Views.h"
 
@@ -10,8 +12,12 @@
 #include <QApplication>
 #include <QCloseEvent>
 #include <QContextMenuEvent>
+#include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QLocale>
+#include <QMessageBox>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
@@ -19,6 +25,7 @@
 #include <QScreen>
 #include <QSettings>
 #include <QSizeGrip>
+#include <QStandardPaths>
 #include <QStackedWidget>
 #include <QVBoxLayout>
 #include <QWindow>
@@ -258,7 +265,35 @@ void PlannerWindow::buildMenu()
         });
     }
 
+    // Export and print every task.
     menu->addSeparator();
+    QMenu *exportMenu = menu->addMenu(tr("Export"));
+    const std::pair<Exporter::Format, QString> formats[] = {
+        {Exporter::Format::Excel, tr("Excel (.xlsx)...")},
+        {Exporter::Format::Csv, tr("CSV (.csv)...")},
+        {Exporter::Format::Json, tr("JSON (.json)...")},
+        {Exporter::Format::Pdf, tr("PDF (.pdf)...")},
+    };
+    for (const auto &[format, name] : formats) {
+        const Exporter::Format f = format;
+        connect(exportMenu->addAction(name), &QAction::triggered, this, [this, f] { exportTasks(int(f)); });
+    }
+    connect(menu->addAction(tr("Print...")), &QAction::triggered, this,
+            [this] { Exporter::print(m_store->allTasks(), this); });
+
+    menu->addSeparator();
+    m_startupAction = menu->addAction(tr("Run at startup"));
+    m_startupAction->setCheckable(true);
+#ifdef PLANNER_DEV_BUILD
+    m_startupAction->setEnabled(false); // dev builds never start at login
+#endif
+    connect(m_startupAction, &QAction::toggled, this, [this](bool on) {
+        if (m_updatingMenu)
+            return;
+        m_settings->setValue("startup/enabled", on);
+        Autostart::setEnabled(on);
+    });
+
     QAction *exit = menu->addAction(tr("Exit planner"));
     connect(exit, &QAction::triggered, this, [this] {
         m_allowClose = true;
@@ -301,7 +336,38 @@ void PlannerWindow::contextMenuEvent(QContextMenuEvent *e)
     const bool docked = m_mode != LayoutMode::Full && m_mode != LayoutMode::Floating;
     for (QAction *a : m_sizeActions->actions())
         a->setEnabled(docked);
+    // Read it fresh: it can also be switched off in Task Manager.
+    m_updatingMenu = true;
+#ifdef PLANNER_DEV_BUILD
+    m_startupAction->setChecked(false);
+#else
+    m_startupAction->setChecked(Autostart::isEnabled());
+#endif
+    m_updatingMenu = false;
     m_menu->exec(e->globalPos());
+}
+
+void PlannerWindow::exportTasks(int format)
+{
+    const auto f = Exporter::Format(format);
+    const QString suffix = Exporter::fileSuffix(f);
+    QString dir = m_settings->value("export/dir").toString();
+    if (dir.isEmpty() || !QDir(dir).exists())
+        dir = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    const QString suggested = QDir(dir).filePath(
+        QStringLiteral("Planner-%1.%2").arg(QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd")), suffix));
+    const QString filter = tr("%1 files (*.%2)").arg(suffix.toUpper(), suffix);
+
+    QString path = QFileDialog::getSaveFileName(this, tr("Export tasks"), suggested, filter);
+    if (path.isEmpty())
+        return;
+    if (!path.endsWith(QLatin1Char('.') + suffix, Qt::CaseInsensitive))
+        path += QLatin1Char('.') + suffix;
+    m_settings->setValue("export/dir", QFileInfo(path).absolutePath());
+
+    QString error;
+    if (!Exporter::exportTo(f, path, m_store->allTasks(), &error))
+        QMessageBox::warning(this, tr("Export tasks"), tr("Could not save %1:\n%2").arg(QDir::toNativeSeparators(path), error));
 }
 
 void PlannerWindow::setLayoutMode(LayoutMode mode)

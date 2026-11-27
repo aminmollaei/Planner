@@ -53,6 +53,7 @@ private:
     void applyLayout();
     QRect targetGeometry() const;
     void checkDayRollover();
+    void exportTasks(int format); // Exporter::Format
 
     TaskStore *m_store;
     QSettings *m_settings;
@@ -67,6 +68,8 @@ private:
     QSizeGrip *m_grip = nullptr;
     QActionGroup *m_sizeActions = nullptr;
     class QMenu *m_menu = nullptr;
+    class QAction *m_startupAction = nullptr;
+    bool m_updatingMenu = false;
 
     QTimer m_saveTimer;
     QTimer m_relayoutTimer;

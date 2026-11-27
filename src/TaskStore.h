@@ -30,6 +30,7 @@ public:
     static QDate weekStart(const QDate &date); // uses the system locale's first weekday
     static QString periodLabel(Scope scope, const QDate &date);
 
+    const QList<Task> &allTasks() const { return m_tasks; }
     QList<Task> tasksFor(Scope scope, const QString &key) const;
     int openCount(Scope scope, const QString &key) const;
 

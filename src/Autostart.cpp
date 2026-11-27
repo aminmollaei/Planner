@@ -10,9 +10,38 @@
 #include <QSettings>
 #include <QStandardPaths>
 
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
+
 namespace Autostart {
 
 namespace {
+#if defined(Q_OS_WIN)
+const wchar_t kRunKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+const wchar_t kApprovedKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run";
+
+// Task Manager's Startup apps switch: first byte 2 = enabled, 3 = disabled.
+bool disabledInTaskManager()
+{
+    BYTE data[12] = {};
+    DWORD size = sizeof(data);
+    if (RegGetValueW(HKEY_CURRENT_USER, kApprovedKey, L"Planner", RRF_RT_REG_BINARY, nullptr, data, &size) != ERROR_SUCCESS)
+        return false;
+    return size > 0 && (data[0] & 1);
+}
+#elif defined(Q_OS_MACOS)
+QString autostartFile()
+{
+    return QDir::homePath() + QStringLiteral("/Library/LaunchAgents/com.planner.desktop.plist");
+}
+#else
+QString autostartFile()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/autostart/planner.desktop");
+}
+#endif
+
 void writeIfChanged(const QString &path, const QByteArray &content)
 {
     QFile existing(path);
@@ -37,7 +66,7 @@ void ensureEnabled()
     if (run.value(QStringLiteral("Planner")).toString() != cmd)
         run.setValue(QStringLiteral("Planner"), cmd);
 #elif defined(Q_OS_MACOS)
-    const QString plist = QDir::homePath() + QStringLiteral("/Library/LaunchAgents/com.planner.desktop.plist");
+    const QString plist = autostartFile();
     const QByteArray content =
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
         "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
@@ -48,14 +77,48 @@ void ensureEnabled()
         "</dict></plist>\n";
     writeIfChanged(plist, content);
 #else
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/autostart");
     const QByteArray content =
         "[Desktop Entry]\n"
         "Type=Application\n"
         "Name=Planner\n"
         "Exec=\"" + exe.toUtf8() + "\"\n"
         "X-GNOME-Autostart-enabled=true\n";
-    writeIfChanged(dir + QStringLiteral("/planner.desktop"), content);
+    writeIfChanged(autostartFile(), content);
+#endif
+}
+
+bool isEnabled()
+{
+#if defined(Q_OS_WIN)
+    QSettings run(QStringLiteral("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"),
+                  QSettings::NativeFormat);
+    return run.contains(QStringLiteral("Planner")) && !disabledInTaskManager();
+#else
+    return QFile::exists(autostartFile());
+#endif
+}
+
+void setEnabled(bool on)
+{
+    if (on) {
+        ensureEnabled();
+#if defined(Q_OS_WIN)
+        HKEY key;
+        if (RegOpenKeyExW(HKEY_CURRENT_USER, kApprovedKey, 0, KEY_SET_VALUE, &key) == ERROR_SUCCESS) {
+            RegDeleteValueW(key, L"Planner");
+            RegCloseKey(key);
+        }
+#endif
+        return;
+    }
+#if defined(Q_OS_WIN)
+    HKEY key;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, kRunKey, 0, KEY_SET_VALUE, &key) == ERROR_SUCCESS) {
+        RegDeleteValueW(key, L"Planner");
+        RegCloseKey(key);
+    }
+#else
+    QFile::remove(autostartFile());
 #endif
 }
 

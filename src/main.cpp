@@ -8,6 +8,7 @@
 
 #include <QApplication>
 #include <QDir>
+#include <QIcon>
 #include <QLockFile>
 #include <QSessionManager>
 #include <QSettings>
@@ -23,6 +24,8 @@ int main(int argc, char *argv[])
     QApplication::setApplicationName(QStringLiteral("Planner"));
     const bool autostart = !app.arguments().contains(QStringLiteral("--no-autostart"));
 #endif
+    QApplication::setApplicationVersion(QStringLiteral(PLANNER_VERSION));
+    QApplication::setWindowIcon(QIcon(QStringLiteral(":/planner.png")));
     app.setQuitOnLastWindowClosed(false);
 
     QFont font = QApplication::font();
@@ -41,10 +44,12 @@ int main(int argc, char *argv[])
     if (!lock.tryLock(200))
         return 0;
 
-    if (autostart)
+    QSettings settings(QDir(dataDir).filePath(QStringLiteral("settings.ini")), QSettings::IniFormat);
+
+    // "Run at startup" in the right-click menu turns this off.
+    if (autostart && settings.value("startup/enabled", true).toBool())
         Autostart::ensureEnabled();
 
-    QSettings settings(QDir(dataDir).filePath(QStringLiteral("settings.ini")), QSettings::IniFormat);
     TaskStore store(QDir(dataDir).filePath(QStringLiteral("tasks.json")));
     PlannerWindow window(&store, &settings);
 

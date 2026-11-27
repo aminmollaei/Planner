@@ -19,6 +19,7 @@ Plan by day, week, month and year. Built with C++ and Qt 6.
   (Arabic, Farsi, Turkish, Tajik, Russian, Chinese, Hindi, Spanish, ...). The region's own digits are used.
 - **Right-to-left support:** the whole planner mirrors for Arabic, Farsi, Hebrew and Urdu. Each task follows its
   own language, so a Persian task gets its tick on the right even in an English layout.
+- **Export and print:** save all tasks as Excel, CSV, JSON or PDF, or print them.
 - **Private and offline.** Tasks are stored in a local JSON file; nothing leaves your computer.
 
 ## Download (Windows)
@@ -41,12 +42,15 @@ Right-click anywhere (not on a task) to open the menu:
 | Show with days | Show Week, Month and/or Year goals next to the days |
 | Calendar region | Day names, week start and weekends for your country |
 | Text direction | Automatic (from region), left to right, or right to left |
-| Exit planner | Close it (it starts again at your next login) |
+| Export | Save all tasks as Excel (.xlsx), CSV, JSON or PDF |
+| Print... | Print all tasks |
+| Run at startup | Start the planner when you log in (on by default) |
+| Exit planner | Close it (it starts again at your next login if Run at startup is on) |
 
 - Click a task's box to finish it, double-click to edit it, right-click it to move it to the next period or delete it.
 - In the month calendar: click a task's box to finish it, its text to edit it, empty space to add a task,
   the date number to open that week.
-- To stop it starting at login: Task Manager > Startup apps > Planner > Disable.
+- To stop it starting at login: untick **Run at startup** in the right-click menu.
 
 Tasks live in `%APPDATA%\Planner\tasks.json` on Windows, `~/.local/share/Planner` on Linux and
 `~/Library/Application Support/Planner` on macOS.
